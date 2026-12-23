@@ -31,6 +31,9 @@
         <a href="#" class="nav-item active" data-view="dashboard">
           <span class="nav-icon">◒</span><span>学习总览</span><span class="nav-shortcut">G</span>
         </a>
+        <a href="#" class="nav-item" data-view="progress">
+          <span class="nav-icon">◔</span><span>学习进度</span><span class="nav-shortcut">P</span>
+        </a>
         <a href="#" class="nav-item" data-view="bank">
           <span class="nav-icon">▦</span><span>十年题库</span><span class="nav-pill">2016–25</span>
         </a>
@@ -51,9 +54,9 @@
       <div class="sidebar-bottom">
         <div class="streak-card">
           <div class="streak-top"><span>连续学习</span><span class="streak-fire">♨</span></div>
-          <div class="streak-number"><strong>12</strong><span>天</span></div>
-          <div class="streak-track"><i></i></div>
-          <p>本周已学习 <b>8.5</b> 小时，超过 72% 的同学</p>
+          <div class="streak-number"><strong id="sidebarStreak">0</strong><span>天</span></div>
+          <div class="streak-track"><i id="sidebarStreakBar" style="width:0%"></i></div>
+          <p id="sidebarWeekText">完成第一道题后，会自动记录学习进度</p>
         </div>
         <a class="profile-mini" href="#">
           <span class="avatar">林</span>
@@ -156,6 +159,62 @@
             </section>
           </div>
           <div class="quote-strip"><span class="quote-mark">“</span><p>真正让人变强的，不是一次做对很多题，而是每次做完都能知道为什么。</p><span class="quote-author">— 今日学习提示</span></div>
+        </section>
+
+        <section class="view" id="view-progress">
+          <div class="page-header">
+            <div><p class="eyebrow">YOUR PROGRESS · SAVED ON THIS DEVICE</p><h1>学习进度</h1><p class="subhead">看见每一次作答留下的轨迹，也更清楚下一步该补什么。</p></div>
+            <div class="progress-header-actions"><span class="local-save-chip"><i></i> 本机自动保存</span><button class="outline-btn" id="exportProgressBtn">⇩ 导出备份</button><button class="primary-btn" id="importProgressBtn"><span>⇧</span> 导入备份</button><input type="file" id="importProgressFile" accept="application/json,.json" hidden></div>
+          </div>
+          <div class="progress-hero">
+            <div class="progress-ring-wrap"><div class="progress-ring-large" id="progressRing" style="--value:0"><span><strong id="overallProgressValue">0</strong><small>%</small></span><em>整体完成</em></div></div>
+            <div class="progress-hero-copy">
+              <p class="card-kicker">LOCAL QUESTION BANK</p>
+              <h2 id="progressHeroTitle">从第一道题开始积累</h2>
+              <p id="progressHeroText">你的学习记录只保存在当前浏览器中。完成答题后，这里会自动生成正确率、科目进度和每日学习轨迹。</p>
+              <div class="progress-goal"><span>今日目标</span><div class="tiny-progress"><i id="todayGoalBar" style="width:0%"></i></div><b id="todayGoalText">0 / 20 题</b></div>
+            </div>
+            <div class="progress-hero-stats">
+              <div><strong id="progressUniqueAnswered">0</strong><span>已刷题数</span></div>
+              <div><strong id="progressAttempts">0</strong><span>累计作答</span></div>
+              <div><strong id="progressStudyDays">0</strong><span>学习天数</span></div>
+            </div>
+          </div>
+          <div class="metrics-row progress-metrics">
+            <div class="metric-card"><div class="metric-label"><span class="metric-icon mint">◎</span>累计正确率</div><div class="metric-value"><span id="progressAccuracy">—</span><small>%</small> <span class="metric-change up" id="progressAccuracyDelta">基于已作答</span></div><div class="accuracy-line"><span>本地题库</span><div class="tiny-progress"><i id="progressAccuracyBar" style="width:0%"></i></div><b id="progressCorrectCount">0 题</b></div></div>
+            <div class="metric-card"><div class="metric-label"><span class="metric-icon coral">♨</span>连续学习</div><div class="metric-value"><span id="progressStreak">0</span><small>天</small><span class="metric-change neutral" id="progressStreakHint">从今天开始</span></div><div class="streak-mini-week" id="progressStreakWeek"></div></div>
+            <div class="metric-card"><div class="metric-label"><span class="metric-icon blue">◷</span>累计练习时长</div><div class="metric-value"><span id="progressMinutes">0</span><small>分钟</small><span class="metric-change neutral">已完成练习</span></div><div class="duration-spark" id="durationSpark"></div></div>
+            <div class="metric-card"><div class="metric-label"><span class="metric-icon lilac">◇</span>待回访错题</div><div class="metric-value"><span id="progressMistakeCount">0</span><small>道</small><span class="metric-change neutral">持续复习</span></div><div class="review-chips"><span>优先回访</span><span id="progressWeakestTopic">暂无</span></div></div>
+          </div>
+          <div class="progress-layout">
+            <section class="panel progress-activity-panel">
+              <div class="section-heading"><div><p class="card-kicker">LAST 14 DAYS</p><h3>学习活跃度</h3></div><div class="chart-legend"><i></i>每日作答数</div></div>
+              <div class="progress-activity-chart" id="progressActivityChart"></div>
+              <div class="activity-summary"><span>近 14 天共完成 <strong id="recentAttempts">0</strong> 次作答</span><span>最佳一天 <strong id="bestDayText">—</strong></span></div>
+            </section>
+            <aside class="panel progress-subject-panel">
+              <div class="section-heading compact"><div><p class="card-kicker">SUBJECT BREAKDOWN</p><h3>分科掌握度</h3></div><span class="small-count">本地样题</span></div>
+              <div class="subject-progress-list" id="progressSubjectList"></div>
+            </aside>
+          </div>
+          <div class="progress-layout lower">
+            <section class="panel progress-history-panel">
+              <div class="section-heading"><div><p class="card-kicker">RECENT ACTIVITY</p><h3>最近作答</h3></div><button class="text-btn" data-view-link="mistakes">查看错题本 ↗</button></div>
+              <div class="progress-history-list" id="progressHistoryList"></div>
+            </section>
+            <aside class="progress-side">
+              <div class="panel backup-panel">
+                <div class="backup-icon">⇅</div>
+                <div><p class="card-kicker">BACKUP & RESTORE</p><h3>备份学习记录</h3><p>导出 JSON 文件后，可以在另一台手机或浏览器中导入，恢复答题与错题记录。</p></div>
+                <div class="backup-actions"><button class="small-btn filled" id="exportProgressBtn2">导出备份</button><button class="small-btn" id="importProgressBtn2">导入备份</button></div>
+                <div class="backup-note"><span>⌁</span><p>当前为纯本地模式，不会上传到服务器。换浏览器、清理浏览器数据或卸载 PWA 前，请先导出备份。</p></div>
+              </div>
+              <div class="panel next-step-panel">
+                <div class="section-heading compact"><div><p class="card-kicker">NEXT BEST ACTION</p><h3>下一步建议</h3></div></div>
+                <div id="progressNextAction"></div>
+              </div>
+            </aside>
+          </div>
         </section>
 
         <section class="view" id="view-bank">

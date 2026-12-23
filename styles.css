@@ -372,3 +372,55 @@ select:focus { border-color: #d6b6a7; }
   .map-node[data-topic-node="债务重组"] { left: 36% !important; top: 5% !important; }
   .map-node[data-topic-node="合并报表"] { left: 66% !important; top: 5% !important; }
 }
+
+/* Progress center */
+.progress-header-actions { display: flex; align-items: center; gap: 8px; }
+.local-save-chip { display: inline-flex; align-items: center; gap: 6px; color: #7f8d83; font-size: 9px; padding: 8px 9px; border-radius: 7px; background: #edf3ef; }
+.local-save-chip i { width: 5px; height: 5px; border-radius: 50%; background: #709a86; box-shadow: 0 0 0 3px rgba(112,154,134,.12); }
+.progress-hero { display: grid; grid-template-columns: 165px minmax(0, 1fr) auto; align-items: center; gap: 25px; padding: 25px 28px; border-radius: 20px; background: linear-gradient(125deg, #31473a, #405848); color: #f6f4ee; position: relative; overflow: hidden; box-shadow: 0 16px 40px rgba(42,61,50,.13); margin-bottom: 17px; }
+.progress-hero::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.14) .65px, transparent .65px); background-size: 18px 18px; opacity: .17; pointer-events: none; }
+.progress-ring-wrap { position: relative; z-index: 1; display: flex; justify-content: center; }
+.progress-ring-large { --value: 0; width: 126px; height: 126px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: conic-gradient(#e3a17e calc(var(--value) * 1%), rgba(255,255,255,.12) 0); position: relative; }
+.progress-ring-large::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #3a5042; }
+.progress-ring-large > span, .progress-ring-large > em { position: relative; z-index: 1; }
+.progress-ring-large > span { display: flex; align-items: baseline; color: #f5e7dd; }
+.progress-ring-large strong { font: 500 35px var(--mono); letter-spacing: -.09em; }
+.progress-ring-large small { margin-left: 3px; font: 11px var(--mono); color: #ddb7a3; }
+.progress-ring-large em { margin-top: 4px; font-size: 8px; color: #b5c4b9; font-style: normal; }
+.progress-hero-copy { position: relative; z-index: 1; min-width: 0; }
+.progress-hero-copy .card-kicker { color: #b4c3b8; margin-bottom: 8px; }
+.progress-hero-copy h2 { margin: 0 0 8px; font-size: 23px; letter-spacing: -.04em; }
+.progress-hero-copy > p:not(.card-kicker) { max-width: 550px; margin: 0; color: #bdccc1; font-size: 10px; line-height: 1.7; }
+.progress-goal { display: flex; align-items: center; gap: 8px; margin-top: 15px; max-width: 320px; color: #b5c5ba; font-size: 8px; }
+.progress-goal .tiny-progress { background: rgba(255,255,255,.13); }
+.progress-goal .tiny-progress i { background: #e2a07e; }
+.progress-goal b { white-space: nowrap; color: #efcebd; font: 9px var(--mono); }
+.progress-hero-stats { position: relative; z-index: 1; display: flex; align-items: stretch; gap: 0; border-left: 1px solid rgba(255,255,255,.14); padding-left: 22px; }
+.progress-hero-stats > div { min-width: 78px; padding: 6px 13px; display: flex; flex-direction: column; justify-content: center; }
+.progress-hero-stats strong { font: 500 23px var(--mono); letter-spacing: -.07em; color: #f6e5da; }
+.progress-hero-stats span { margin-top: 3px; color: #abbdb1; font-size: 8px; }
+.progress-metrics .metric-card { min-height: 108px; }
+.streak-mini-week { display: flex; align-items: center; gap: 4px; position: absolute; left: 17px; bottom: 14px; }
+.streak-mini-week i { width: 11px; height: 4px; border-radius: 3px; background: #efede8; }.streak-mini-week i.done { background: #e3b49e; }.streak-mini-week i.today { background: var(--accent); }
+.duration-spark { display: flex; align-items: flex-end; gap: 3px; position: absolute; right: 17px; bottom: 14px; width: 64px; height: 20px; }.duration-spark i { flex: 1; min-width: 2px; border-radius: 2px 2px 0 0; background: #cbdde7; }.duration-spark i:last-child { background: #8099aa; }
+.progress-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(290px, .75fr); align-items: start; gap: 17px; margin-bottom: 17px; }.progress-layout.lower { margin-bottom: 0; }
+.progress-activity-panel { min-height: 300px; }.progress-activity-chart { height: 190px; display: flex; align-items: flex-end; gap: 8px; padding: 24px 7px 0; border-bottom: 1px solid #efede8; position: relative; }
+.progress-activity-chart::before { content: ""; position: absolute; inset: 20px 7px 0; background-image: linear-gradient(#f0eee9 1px, transparent 1px); background-size: 100% 48px; opacity: .65; pointer-events: none; }
+.activity-day { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 7px; position: relative; z-index: 1; }
+.activity-day i { display: block; width: min(22px, 65%); min-height: 2px; background: #e4c7b7; border-radius: 5px 5px 2px 2px; transition: .25s ease; }.activity-day.has-data i { background: linear-gradient(#d97757, #e7ab90); }.activity-day.today i { background: linear-gradient(#c85e40, #d97757); }.activity-day:hover i { filter: saturate(1.2); }
+.activity-day span { color: #aaa89f; font: 7px var(--mono); }.activity-day strong { position: absolute; top: -14px; color: #b37a62; font: 8px var(--mono); opacity: 0; }.activity-day.has-data strong { opacity: 1; }
+.activity-summary { display: flex; justify-content: space-between; color: #a0a198; font-size: 8px; margin-top: 12px; padding: 0 2px; }.activity-summary strong { color: #6d8174; font: 10px var(--mono); }
+.subject-progress-list { display: flex; flex-direction: column; gap: 17px; margin-top: 20px; }.subject-progress-item { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; }.subject-progress-item .subject-symbol { width: 29px; height: 29px; }.subject-progress-copy strong { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; font-weight: 600; margin-bottom: 7px; }.subject-progress-copy strong small { color: #a1a198; font: 8px var(--mono); }.subject-progress-copy .progress-line { height: 5px; }.subject-progress-value { font: 10px var(--mono); color: #6d8074; }
+.progress-history-list { display: flex; flex-direction: column; }.progress-history-item { display: grid; grid-template-columns: 7px 1fr auto; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid #efede8; }.progress-history-item:first-child { border-top: 0; padding-top: 0; }.history-dot { width: 6px; height: 6px; border-radius: 50%; background: #7fa08d; }.history-dot.wrong { background: #d58a70; }.history-info strong { display: block; font-size: 10px; font-weight: 500; margin-bottom: 4px; }.history-info p { margin: 0; color: #a4a39a; font-size: 8px; }.history-result { font: 9px var(--mono); color: #6f8c7b; }.history-result.wrong { color: #b7755e; }
+.progress-side { display: flex; flex-direction: column; gap: 17px; }.backup-panel { background: linear-gradient(140deg, #fbf8f3, #f5f1e9); border-color: #e8e1d7; }.backup-icon { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: #fae9e1; color: #bf7458; font-size: 18px; margin-bottom: 12px; }.backup-panel h3 { margin-bottom: 8px; }.backup-panel p:not(.card-kicker) { color: #8f9188; font-size: 9px; line-height: 1.7; margin: 0; }.backup-actions { display: flex; gap: 7px; margin-top: 14px; }.backup-actions .small-btn { flex: 1; }.backup-note { display: flex; gap: 7px; margin-top: 14px; padding-top: 11px; border-top: 1px solid #e8e1d7; color: #a29a90; font-size: 8px; line-height: 1.65; }.backup-note span { color: #cc8e73; font-size: 14px; }.backup-note p { margin: 0; }
+.next-action-card { padding: 12px; border-radius: 10px; background: #f8f6f1; border: 1px solid #eee9e1; }.next-action-card span { color: #b57b63; font: 8px var(--mono); }.next-action-card strong { display: block; margin: 6px 0 5px; font-family: var(--serif); font-size: 13px; }.next-action-card p { margin: 0 0 10px; color: #96978e; font-size: 8px; line-height: 1.6; }.next-action-card button { color: #9b6957; background: transparent; padding: 0; font-size: 8px; }
+
+@media (max-width: 1180px) {
+  .progress-hero { grid-template-columns: 145px 1fr; }.progress-hero-stats { grid-column: 1/-1; border-left: 0; border-top: 1px solid rgba(255,255,255,.13); padding: 14px 0 0; justify-content: center; }.progress-hero-stats > div { min-width: 100px; align-items: center; padding: 0 18px; }.progress-layout { grid-template-columns: minmax(0, 1.35fr) minmax(260px, .75fr); }
+}
+@media (max-width: 960px) {
+  .progress-layout { grid-template-columns: 1fr; }.progress-side { display: grid; grid-template-columns: 1fr 1fr; }.progress-header-actions { align-self: stretch; justify-content: flex-end; flex-wrap: wrap; }
+}
+@media (max-width: 680px) {
+  .progress-header-actions { width: 100%; justify-content: flex-start; }.progress-header-actions .outline-btn, .progress-header-actions .primary-btn { flex: 1; justify-content: center; }.local-save-chip { width: 100%; justify-content: center; }.progress-hero { grid-template-columns: 1fr; gap: 16px; padding: 23px 20px; text-align: center; }.progress-ring-wrap { justify-content: flex-start; }.progress-ring-large { width: 102px; height: 102px; }.progress-ring-large strong { font-size: 28px; }.progress-hero-copy h2 { font-size: 21px; }.progress-hero-copy > p:not(.card-kicker) { margin: 0 auto; }.progress-goal { margin-left: auto; margin-right: auto; text-align: left; }.progress-hero-stats { grid-column: auto; border-top: 1px solid rgba(255,255,255,.13); padding: 14px 0 0; justify-content: space-between; }.progress-hero-stats > div { flex: 1; min-width: 0; padding: 0 7px; }.progress-hero-stats strong { font-size: 19px; }.progress-side { grid-template-columns: 1fr; }.progress-activity-chart { gap: 4px; height: 165px; }.activity-day span { font-size: 6px; }.activity-day strong { font-size: 7px; top: -11px; }.activity-summary { flex-direction: column; gap: 6px; }.progress-metrics { grid-template-columns: 1fr 1fr; }.progress-metrics .metric-card { min-height: 106px; }.progress-layout { gap: 12px; }.progress-activity-panel { min-height: auto; }.progress-hero { margin-bottom: 12px; }.progress-metrics { margin-bottom: 12px; }
+}

@@ -18,6 +18,7 @@ const state = {
   mistakes: [],
   masteredMistakes: [],
   answered: {},
+  history: [],
   exam: {
     open: false,
     questions: [],
@@ -35,9 +36,10 @@ let appInitialized = false;
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    if (saved.answered) state.answered = saved.answered;
-    if (saved.mistakes) state.mistakes = saved.mistakes;
-    if (saved.masteredMistakes) state.masteredMistakes = saved.masteredMistakes;
+    if (saved.answered && typeof saved.answered === "object") state.answered = saved.answered;
+    if (Array.isArray(saved.mistakes)) state.mistakes = saved.mistakes;
+    if (Array.isArray(saved.masteredMistakes)) state.masteredMistakes = saved.masteredMistakes;
+    if (Array.isArray(saved.history)) state.history = saved.history;
   } catch (e) {}
   if (!state.mistakes.length) state.mistakes = MISTAKE_SEEDS.map(x => ({ ...x }));
 }
@@ -46,11 +48,253 @@ function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       answered: state.answered,
       mistakes: state.mistakes,
-      masteredMistakes: state.masteredMistakes
+      masteredMistakes: state.masteredMistakes,
+      history: state.history.slice(-2000)
     }));
   } catch (e) {}
 }
 function formatNumber(n) { return Number(n).toLocaleString("zh-CN"); }
+function getLocalDateKey(timestamp = Date.now()) {
+  const d = new Date(timestamp);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function getRelativeDateKey(offset) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + offset);
+  return getLocalDateKey(d.getTime());
+}
+function formatRelativeTime(timestamp) {
+  const diff = Math.max(0, Date.now() - timestamp);
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "刚刚";
+  if (mins < 60) return `${mins} 分钟前`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} 小时前`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} 天前`;
+  const d = new Date(timestamp);
+  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+}
+function getLearningStats() {
+  const history = Array.isArray(state.history) ? state.history : [];
+  const attempts = history.length;
+  const correctAttempts = history.filter(item => item.correct).length;
+  const accuracy = attempts ? Math.round(correctAttempts / attempts * 100) : 0;
+  const dates = [...new Set(history.map(item => getLocalDateKey(item.at)))];
+  const dateSet = new Set(dates);
+  let streak = 0;
+  let cursor = dateSet.has(getRelativeDateKey(0)) ? 0 : dateSet.has(getRelativeDateKey(-1)) ? -1 : null;
+  if (cursor !== null) {
+    while (dateSet.has(getRelativeDateKey(cursor))) {
+      streak++;
+      cursor--;
+    }
+  }
+  const sessions = {};
+  history.forEach(item => {
+    if (item.sessionId) sessions[item.sessionId] = Math.max(sessions[item.sessionId] || 0, item.durationSeconds || 0);
+  });
+  const studyMinutes = Math.round(Object.values(sessions).reduce((sum, value) => sum + value, 0) / 60);
+  const todayAttempts = history.filter(item => getLocalDateKey(item.at) === getRelativeDateKey(0)).length;
+  const subjectStats = {};
+  SUBJECTS.forEach(subject => {
+    const subjectQuestions = EXAM_QUESTIONS.filter(q => q.subject === subject.name);
+    const answered = subjectQuestions.filter(q => state.answered[q.id]).length;
+    const correct = subjectQuestions.filter(q => state.answered[q.id]?.correct).length;
+    subjectStats[subject.name] = { total: subjectQuestions.length, answered, correct, percent: subjectQuestions.length ? Math.round(answered / subjectQuestions.length * 100) : 0 };
+  });
+  const weakCounts = {};
+  state.mistakes.forEach(item => {
+    const q = getQuestion(item.questionId);
+    if (q) weakCounts[q.topic] = (weakCounts[q.topic] || 0) + (item.repeat || 1);
+  });
+  const weakestTopic = Object.entries(weakCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "长期股权投资";
+  return {
+    attempts, correctAttempts, accuracy, dates, streak, studyMinutes, todayAttempts,
+    uniqueAnswered: Object.keys(state.answered).length,
+    overallPercent: Math.round(Object.keys(state.answered).length / EXAM_QUESTIONS.length * 100),
+    subjectStats, weakestTopic
+  };
+}
+function renderDashboardProgress() {
+  const stats = getLearningStats();
+  document.getElementById("dashboardProgress").innerHTML = SUBJECTS.map(subject => {
+    const item = stats.subjectStats[subject.name];
+    return `
+      <div class="progress-item">
+        <span class="subject-symbol ${getSubjectClass(subject.name)}">${iconForSubject(subject.name)}</span>
+        <div><strong>${subject.name}</strong><div class="progress-line"><i style="width:${item.percent}%"></i></div></div>
+        <span class="progress-num">${item.answered}/${item.total}</span>
+      </div>
+    `;
+  }).join("");
+  document.getElementById("recentActivity").innerHTML = RECENT_ACTIVITY.map(item => `
+    <div class="activity-item">
+      <span class="activity-mark ${item.color}"></span>
+      <div class="activity-info"><strong>${item.subject} · ${item.title}</strong><p>${item.meta}<span>·</span>${item.time}</p></div>
+      <div class="activity-action"><span class="activity-score ${item.score.startsWith("6") ? "low" : ""}">${item.score}</span><button class="activity-arrow" data-activity="${item.subject}">↗</button></div>
+    </div>
+  `).join("");
+  document.querySelectorAll("[data-activity]").forEach(btn => btn.addEventListener("click", () => {
+    state.bankSubject = btn.dataset.activity;
+    navigateTo("bank");
+  }));
+
+  const readiness = document.querySelector(".readiness-ring");
+  if (readiness) {
+    readiness.style.setProperty("--value", stats.overallPercent);
+    readiness.querySelector("span").innerHTML = `${stats.overallPercent}<small>%</small>`;
+  }
+  const readinessText = document.querySelector(".readiness > div:nth-child(2) strong");
+  if (readinessText) readinessText.textContent = stats.attempts
+    ? `已完成 ${stats.attempts} 次作答，继续保持节奏`
+    : "完成第一轮答题后，会自动更新准备度";
+  const readinessTag = document.querySelector(".readiness-tag");
+  if (readinessTag) readinessTag.textContent = stats.streak > 1 ? `连续 ${stats.streak} 天` : stats.attempts ? "已开始积累" : "等待开始";
+  const metricAnswered = document.getElementById("metricAnswered");
+  if (metricAnswered) metricAnswered.innerHTML = `${formatNumber(stats.attempts)} <small>题</small><span class="metric-change up">${stats.todayAttempts} 今日</span>`;
+  document.getElementById("sidebarStreak").textContent = stats.streak;
+  document.getElementById("sidebarStreakBar").style.width = `${Math.min(100, Math.round(stats.streak / 7 * 100))}%`;
+  document.getElementById("sidebarWeekText").innerHTML = stats.studyMinutes
+    ? `累计有效练习 <b>${stats.studyMinutes}</b> 分钟，已完成 <b>${stats.uniqueAnswered}</b> 道题`
+    : "完成第一道题后，会自动记录学习进度";
+  renderSubjectNav();
+}
+function renderProgress() {
+  const stats = getLearningStats();
+  const ring = document.getElementById("progressRing");
+  if (!ring) return;
+  ring.style.setProperty("--value", stats.overallPercent);
+  document.getElementById("overallProgressValue").textContent = stats.overallPercent;
+  document.getElementById("progressUniqueAnswered").textContent = stats.uniqueAnswered;
+  document.getElementById("progressAttempts").textContent = stats.attempts;
+  document.getElementById("progressStudyDays").textContent = stats.dates.length;
+  document.getElementById("progressHeroTitle").textContent = stats.attempts
+    ? stats.accuracy >= 80 ? "节奏已经建立，继续稳步推进。" : stats.accuracy >= 60 ? "正在形成手感，再把错题走一遍。" : "先看见问题，再逐个解决。"
+    : "从第一道题开始积累";
+  document.getElementById("progressHeroText").textContent = stats.attempts
+    ? `已完成 ${stats.uniqueAnswered} 道题、${stats.attempts} 次作答。记录只保存在当前浏览器，可随时导出备份。`
+    : "你的学习记录只保存在当前浏览器中。完成答题后，这里会自动生成正确率、科目进度和每日学习轨迹。";
+  const goalPercent = Math.min(100, Math.round(stats.todayAttempts / 20 * 100));
+  document.getElementById("todayGoalBar").style.width = `${goalPercent}%`;
+  document.getElementById("todayGoalText").textContent = `${Math.min(stats.todayAttempts, 20)} / 20 题`;
+  document.getElementById("progressAccuracy").textContent = stats.attempts ? stats.accuracy : "—";
+  document.getElementById("progressAccuracyDelta").textContent = stats.attempts ? (stats.accuracy >= 80 ? "状态稳定" : "仍有提升空间") : "等待作答";
+  document.getElementById("progressAccuracyBar").style.width = `${stats.accuracy}%`;
+  document.getElementById("progressCorrectCount").textContent = `${stats.correctAttempts} 题`;
+  document.getElementById("progressStreak").textContent = stats.streak;
+  document.getElementById("progressStreakHint").textContent = stats.streak ? "保持每日复习" : "从今天开始";
+  document.getElementById("progressMinutes").textContent = stats.studyMinutes;
+  document.getElementById("progressMistakeCount").textContent = state.mistakes.length;
+  document.getElementById("progressWeakestTopic").textContent = stats.weakestTopic;
+
+  document.getElementById("progressStreakWeek").innerHTML = Array.from({ length: 7 }, (_, index) => {
+    const key = getRelativeDateKey(index - 6);
+    const done = stats.dates.includes(key);
+    const today = index === 6;
+    return `<i class="${done ? "done" : ""} ${today ? "today" : ""}" title="${key}"></i>`;
+  }).join("");
+
+  const days = Array.from({ length: 14 }, (_, index) => {
+    const offset = index - 13;
+    const key = getRelativeDateKey(offset);
+    const count = state.history.filter(item => getLocalDateKey(item.at) === key).length;
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    return { key, count, label: `${date.getMonth() + 1}/${date.getDate()}`, today: offset === 0 };
+  });
+  const maxCount = Math.max(1, ...days.map(day => day.count));
+  document.getElementById("progressActivityChart").innerHTML = days.map(day => `
+    <div class="activity-day ${day.count ? "has-data" : ""} ${day.today ? "today" : ""}" title="${day.key} · ${day.count} 次作答">
+      <strong>${day.count || ""}</strong><i style="height:${Math.max(3, Math.round(day.count / maxCount * 145))}px"></i><span>${day.label}</span>
+    </div>
+  `).join("");
+  const recentAttempts = days.reduce((sum, day) => sum + day.count, 0);
+  const bestDay = days.reduce((best, day) => day.count > best.count ? day : best, days[0]);
+  document.getElementById("recentAttempts").textContent = recentAttempts;
+  document.getElementById("bestDayText").textContent = bestDay?.count ? `${bestDay.label} · ${bestDay.count} 次` : "—";
+  const recentMinutes = Array.from({ length: 7 }, (_, index) => {
+    const key = getRelativeDateKey(index - 6);
+    const sessionMap = {};
+    state.history.filter(item => getLocalDateKey(item.at) === key && item.sessionId).forEach(item => {
+      sessionMap[item.sessionId] = Math.max(sessionMap[item.sessionId] || 0, item.durationSeconds || 0);
+    });
+    return Math.round(Object.values(sessionMap).reduce((sum, value) => sum + value, 0) / 60);
+  });
+  const maxMinutes = Math.max(1, ...recentMinutes);
+  document.getElementById("durationSpark").innerHTML = recentMinutes.map(value => `<i style="height:${Math.max(3, Math.round(value / maxMinutes * 20))}px"></i>`).join("");
+
+  document.getElementById("progressSubjectList").innerHTML = SUBJECTS.map(subject => {
+    const item = stats.subjectStats[subject.name];
+    return `<div class="subject-progress-item">
+      <span class="subject-symbol ${getSubjectClass(subject.name)}">${iconForSubject(subject.name)}</span>
+      <div class="subject-progress-copy"><strong>${subject.name}<small>${item.correct}/${item.answered} 答对</small></strong><div class="progress-line"><i style="width:${item.percent}%;background:${subject.color}"></i></div></div>
+      <span class="subject-progress-value">${item.percent}%</span>
+    </div>`;
+  }).join("");
+
+  const recent = [...state.history].sort((a, b) => b.at - a.at).slice(0, 6);
+  document.getElementById("progressHistoryList").innerHTML = recent.length ? recent.map(item => {
+    const q = getQuestion(item.questionId);
+    return `<div class="progress-history-item"><i class="history-dot ${item.correct ? "" : "wrong"}"></i><div class="history-info"><strong>${q ? escapeHTML(q.topic) : "题目"} · ${q ? q.year : ""} 年</strong><p>${q ? escapeHTML(q.subject) : ""} · ${formatRelativeTime(item.at)}</p></div><span class="history-result ${item.correct ? "" : "wrong"}">${item.correct ? "答对" : "答错"}</span></div>`;
+  }).join("") : `<div class="empty-state" style="padding:32px 16px"><span>◔</span>还没有作答记录<br><small>做完第一道题后，这里会生成学习轨迹</small></div>`;
+
+  const nextAction = document.getElementById("progressNextAction");
+  const actionTopic = state.mistakes.length ? stats.weakestTopic : "长期股权投资";
+  nextAction.innerHTML = `<div class="next-action-card"><span>${state.mistakes.length ? "优先处理高频错题" : "推荐启动第一轮复习"}</span><strong>${state.mistakes.length ? `专项突破 · ${actionTopic}` : "从长期股权投资开始"}</strong><p>${state.mistakes.length ? `当前错题集中在「${actionTopic}」，建议先看知识卡再做一组专项题。` : "先用 10 道题建立学习记录，进度页会开始生成趋势与分科数据。"}</p><button data-next-topic="${actionTopic}">开始练习 ↗</button></div>`;
+  nextAction.querySelector("[data-next-topic]").addEventListener("click", () => startTopicPractice(actionTopic));
+}
+function exportProgress() {
+  const payload = {
+    app: "accounting-lab",
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    data: {
+      answered: state.answered,
+      mistakes: state.mistakes,
+      masteredMistakes: state.masteredMistakes,
+      history: state.history
+    }
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `accounting-progress-${getRelativeDateKey(0)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  toast("进度备份已导出", "可在另一台设备导入");
+}
+function handleProgressImport(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const data = parsed.data || parsed;
+      if (!data.answered || !Array.isArray(data.history) || !Array.isArray(data.mistakes)) throw new Error("invalid format");
+      if (!confirm("导入会覆盖当前浏览器中的学习记录，确定继续吗？")) return;
+      state.answered = data.answered;
+      state.mistakes = data.mistakes;
+      state.masteredMistakes = Array.isArray(data.masteredMistakes) ? data.masteredMistakes : [];
+      state.history = data.history;
+      saveState();
+      renderDashboardProgress();
+      renderProgress();
+      renderBank();
+      renderMistakes();
+      toast("学习记录已恢复", "进度已重新计算");
+    } catch (error) {
+      toast("导入失败", "请选择本站导出的 JSON 备份文件");
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
 function escapeHTML(text) { return String(text).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m])); }
 function getQuestion(id) { return EXAM_QUESTIONS.find(q => q.id === id); }
 function getSubjectClass(subject) { return subject === "中级会计实务" ? "accounting" : subject === "财务管理" ? "finance" : "law"; }
@@ -79,38 +323,18 @@ function iconForSubject(subject) {
 }
 
 function renderSubjectNav() {
+  const stats = getLearningStats();
   document.getElementById("subjectNav").innerHTML = SUBJECTS.map(s => `
     <button class="subject-link" data-subject="${s.name}">
       <span class="subject-dot" style="background:${s.color}"></span>
       <span>${s.name}</span>
-      <small>${s.progress}%</small>
+      <small>${stats.subjectStats[s.name].percent}%</small>
     </button>
   `).join("");
   document.querySelectorAll("[data-subject]").forEach(el => el.addEventListener("click", () => {
     state.bankSubject = el.dataset.subject;
     state.bankPage = 1;
     renderBank();
-    navigateTo("bank");
-  }));
-}
-
-function renderDashboardProgress() {
-  document.getElementById("dashboardProgress").innerHTML = SUBJECTS.map(s => `
-    <div class="progress-item">
-      <span class="subject-symbol ${getSubjectClass(s.name)}">${iconForSubject(s.name)}</span>
-      <div><strong>${s.name}</strong><div class="progress-line"><i style="width:${s.progress}%"></i></div></div>
-      <span class="progress-num">${s.answered}/${s.total}</span>
-    </div>
-  `).join("");
-  document.getElementById("recentActivity").innerHTML = RECENT_ACTIVITY.map(item => `
-    <div class="activity-item">
-      <span class="activity-mark ${item.color}"></span>
-      <div class="activity-info"><strong>${item.subject} · ${item.title}</strong><p>${item.meta}<span>·</span>${item.time}</p></div>
-      <div class="activity-action"><span class="activity-score ${item.score.startsWith("6") ? "low" : ""}">${item.score}</span><button class="activity-arrow" data-activity="${item.subject}">↗</button></div>
-    </div>
-  `).join("");
-  document.querySelectorAll("[data-activity]").forEach(btn => btn.addEventListener("click", () => {
-    state.bankSubject = btn.dataset.activity;
     navigateTo("bank");
   }));
 }
@@ -278,10 +502,11 @@ function navigateTo(view) {
   state.currentView = view;
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${view}`));
   document.querySelectorAll(".nav-item").forEach(nav => nav.classList.toggle("active", nav.dataset.view === view));
-  const labels = { dashboard: "学习总览", bank: "十年题库", knowledge: "知识图谱", review: "复习计划", mistakes: "错题本" };
+  const labels = { dashboard: "学习总览", progress: "学习进度", bank: "十年题库", knowledge: "知识图谱", review: "复习计划", mistakes: "错题本" };
   document.getElementById("crumbCurrent").textContent = labels[view] || "学习总览";
   document.querySelector(".sidebar").classList.remove("open");
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (view === "progress") renderProgress();
   if (view === "bank") renderBank();
   if (view === "knowledge") renderKnowledge();
   if (view === "review") renderReview();
@@ -336,6 +561,8 @@ function startExam(questions, mode = "章节练习") {
     flags: {},
     startTime: Date.now(),
     elapsed: 0,
+    completed: false,
+    sessionId: `session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     mode,
     timer: setInterval(() => {
       state.exam.elapsed = Math.floor((Date.now() - state.exam.startTime) / 1000);
@@ -359,7 +586,14 @@ function formatDuration(seconds) {
   return `${m}:${s}`;
 }
 function closeExam(force = false) {
-  if (!force && Object.keys(state.exam.answers).length && !confirm("确定退出本次练习吗？当前作答不会交卷。")) return;
+  if (!force && Object.keys(state.exam.answers).length && !confirm("确定退出本次练习吗？已作答的题目仍会保留在进度记录中。")) return;
+  if (!state.exam.completed && Object.keys(state.exam.answers).length) {
+    state.exam.elapsed = Math.floor((Date.now() - state.exam.startTime) / 1000);
+    state.exam.questions.forEach(q => recordAnswer(q, sameAnswer(q, state.exam.answers[q.id])));
+    state.exam.completed = true;
+    renderDashboardProgress();
+    if (state.currentView === "progress") renderProgress();
+  }
   clearInterval(state.exam.timer);
   document.getElementById("examOverlay").classList.remove("open");
   document.getElementById("examOverlay").setAttribute("aria-hidden", "true");
@@ -420,7 +654,22 @@ function selectOption(q, index) {
   renderAnswerSheet();
 }
 function recordAnswer(q, correct) {
-  state.answered[q.id] = { correct, at: Date.now() };
+  const at = Date.now();
+  state.answered[q.id] = { correct, at };
+  const lastHistory = state.history[state.history.length - 1];
+  if (!lastHistory || lastHistory.sessionId !== state.exam.sessionId || lastHistory.questionId !== q.id) {
+    state.history.push({
+      questionId: q.id,
+      subject: q.subject,
+      topic: q.topic,
+      correct,
+      at,
+      sessionId: state.exam.sessionId,
+      durationSeconds: state.exam.elapsed || 0,
+      mode: state.exam.mode
+    });
+    if (state.history.length > 2000) state.history = state.history.slice(-2000);
+  }
   if (!correct) {
     const existing = state.mistakes.find(m => m.questionId === q.id);
     if (existing) {
@@ -462,6 +711,7 @@ function finishExam() {
     recordAnswer(q, isCorrect);
   });
   if (state.currentView === "mistakes") renderMistakes();
+  renderDashboardProgress();
   const percent = total ? Math.round(correct / total * 100) : 0;
   document.getElementById("questionArea").innerHTML = `
     <div class="result-screen">
@@ -469,13 +719,14 @@ function finishExam() {
       <h2 class="result-title">${percent >= 80 ? "稳稳拿下这一组。" : percent >= 60 ? "已经找到抓手，再走一遍。" : "把错题留下来，明天继续。"}</h2>
       <div class="result-score"><strong>${percent}</strong><span>%</span><small>正确率</small></div>
       <div class="result-stats"><div><strong>${correct}</strong><span>答对</span></div><div><strong>${total - correct}</strong><span>答错</span></div><div><strong>${formatDuration(exam.elapsed)}</strong><span>用时</span></div></div>
-      <div class="result-actions"><button class="primary-btn" id="resultClose">返回学习空间</button><button class="outline-btn" id="resultAgain">再做一组</button></div>
+      <div class="result-actions"><button class="primary-btn" id="resultClose">返回学习空间</button><button class="outline-btn" id="resultAgain">再做一组</button><button class="outline-btn" id="resultProgress">查看进度</button></div>
       <div class="result-note"><span>⌁</span> ${total - correct > 0 ? "错题已自动加入你的错题本，知识卡也已更新复习计划。" : "本组题目全部答对，相关知识点已更新复习计划。"}</div>
     </div>`;
   document.getElementById("sheetGrid").innerHTML = "";
   document.querySelector(".answer-sheet").style.display = "none";
   document.querySelector(".exam-body").classList.add("result-mode");
   document.getElementById("resultClose").addEventListener("click", () => { closeExam(true); navigateTo("dashboard"); });
+  document.getElementById("resultProgress")?.addEventListener("click", () => { closeExam(true); navigateTo("progress"); });
   document.getElementById("resultAgain").addEventListener("click", () => { closeExam(true); startExam(EXAM_QUESTIONS.slice(0, 5), "随机 5 题"); });
 }
 function startTopicPractice(topic) {
@@ -497,6 +748,11 @@ function initEvents() {
     if (btn.dataset.mode === "random") startRandom(20);
     else if (btn.dataset.mode === "exam") startExam([...EXAM_QUESTIONS].sort(() => Math.random() - .5).slice(0, 10), "整套模拟");
   }));
+  document.getElementById("exportProgressBtn").addEventListener("click", exportProgress);
+  document.getElementById("exportProgressBtn2").addEventListener("click", exportProgress);
+  document.getElementById("importProgressBtn").addEventListener("click", () => document.getElementById("importProgressFile").click());
+  document.getElementById("importProgressBtn2").addEventListener("click", () => document.getElementById("importProgressFile").click());
+  document.getElementById("importProgressFile").addEventListener("change", handleProgressImport);
   document.getElementById("searchTrigger").addEventListener("click", openSearch);
   document.getElementById("closeSearch").addEventListener("click", closeSearch);
   document.getElementById("searchInput").addEventListener("input", e => runSearch(e.target.value));
@@ -533,6 +789,7 @@ function initEvents() {
   document.getElementById("mobileMenu").addEventListener("click", () => document.querySelector(".sidebar").classList.toggle("open"));
   document.addEventListener("keydown", e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); }
+    if (!state.exam.open && e.key.toLowerCase() === "p") navigateTo("progress");
     if (e.key === "Escape") { if (document.getElementById("searchModal").classList.contains("open")) closeSearch(); else if (document.getElementById("knowledgeDrawerBackdrop").classList.contains("open")) closeKnowledgeDrawer(); }
     if (state.exam.open) {
       if (e.key === "ArrowRight") document.getElementById("nextQuestion")?.click();
@@ -549,6 +806,7 @@ if (!appInitialized) {
   initEvents();
   renderSubjectNav();
   renderDashboardProgress();
+  renderProgress();
   renderBank();
   renderKnowledge();
   renderReview();
