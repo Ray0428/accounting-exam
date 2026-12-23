@@ -1,0 +1,19 @@
+{
+  "name": "会计进阶 · 中级会计备考站",
+  "short_name": "会计进阶",
+  "description": "中级会计职称十年题库、知识图谱与错题复习",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6f2",
+  "theme_color": "#31473a",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

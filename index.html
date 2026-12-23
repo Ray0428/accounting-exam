@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="中级会计职称十年真题、知识点速查与错题复习系统">
+  <meta name="theme-color" content="#31473a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>会计进阶 · 中级会计备考站</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700;800;900&family=Noto+Serif+SC:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="会计进阶首页">
+        <span class="brand-mark">A</span>
+        <span class="brand-copy">
+          <strong>会计进阶</strong>
+          <small>ACCOUNTING LAB</small>
+        </span>
+      </a>
+
+      <div class="sidebar-section-label">学习空间</div>
+      <nav class="main-nav" aria-label="主导航">
+        <a href="#" class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">◒</span><span>学习总览</span><span class="nav-shortcut">G</span>
+        </a>
+        <a href="#" class="nav-item" data-view="bank">
+          <span class="nav-icon">▦</span><span>十年题库</span><span class="nav-pill">2016–25</span>
+        </a>
+        <a href="#" class="nav-item" data-view="knowledge">
+          <span class="nav-icon">✦</span><span>知识图谱</span>
+        </a>
+        <a href="#" class="nav-item" data-view="review">
+          <span class="nav-icon">↻</span><span>复习计划</span><span class="nav-badge">3</span>
+        </a>
+        <a href="#" class="nav-item" data-view="mistakes">
+          <span class="nav-icon">◇</span><span>错题本</span><span class="nav-count" id="navMistakeCount">8</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-section-label subjects-label">考试科目</div>
+      <div class="subject-nav" id="subjectNav"></div>
+
+      <div class="sidebar-bottom">
+        <div class="streak-card">
+          <div class="streak-top"><span>连续学习</span><span class="streak-fire">♨</span></div>
+          <div class="streak-number"><strong>12</strong><span>天</span></div>
+          <div class="streak-track"><i></i></div>
+          <p>本周已学习 <b>8.5</b> 小时，超过 72% 的同学</p>
+        </div>
+        <a class="profile-mini" href="#">
+          <span class="avatar">林</span>
+          <span><strong>林同学</strong><small>2026 · 三科冲刺</small></span>
+          <span class="profile-dots">•••</span>
+        </a>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-context">
+          <button class="mobile-menu" id="mobileMenu" aria-label="打开菜单">☰</button>
+          <span class="crumb">学习空间</span><span class="crumb-sep">/</span><span class="crumb-current" id="crumbCurrent">学习总览</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="search-trigger" id="searchTrigger"><span>⌕</span> 搜索题目 / 知识点 <kbd>⌘ K</kbd></button>
+          <button class="icon-btn" aria-label="通知"><span>♧</span><i></i></button>
+          <div class="exam-countdown"><span class="countdown-dot"></span><span>距考试</span><strong>261</strong><span>天</span></div>
+        </div>
+      </header>
+
+      <div class="content-scroll">
+        <section class="view active" id="view-dashboard">
+          <div class="welcome-row">
+            <div>
+              <p class="eyebrow">WEDNESDAY · 23 DECEMBER 2026</p>
+              <h1>早上好，林同学 <span class="sun-mark">✹</span></h1>
+              <p class="subhead">把今天过扎实，结果会在秋天出现。</p>
+            </div>
+            <button class="primary-btn" data-view-link="bank"><span>▶</span> 开始今日练习</button>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="hero-card">
+              <div class="hero-glow"></div>
+              <div class="hero-copy">
+                <p class="card-kicker"><span class="live-dot"></span> 今日学习计划</p>
+                <h2>把「长期股权投资」<br>再夯实一遍</h2>
+                <p>基于你的薄弱点与遗忘曲线，今天安排了 <strong>24 道题</strong> 与 <strong>3 个知识卡片</strong>。</p>
+                <div class="hero-actions">
+                  <button class="light-btn" data-start-topic="长投">继续学习 <span>↗</span></button>
+                  <button class="ghost-btn" data-view-link="knowledge">查看知识卡</button>
+                </div>
+              </div>
+              <div class="hero-visual" aria-hidden="true">
+                <div class="orbit orbit-a"></div>
+                <div class="orbit orbit-b"></div>
+                <div class="hero-node node-a">权</div>
+                <div class="hero-node node-b">益</div>
+                <div class="hero-node node-c">法</div>
+                <div class="hero-core"><span>24</span><small>今日题量</small></div>
+              </div>
+              <div class="hero-foot">
+                <span><b>01</b> 视频回顾</span><span><b>02</b> 章节练习</span><span><b>03</b> 错题回访</span>
+                <span class="hero-progress"><i style="width:34%"></i></span>
+                <span class="hero-progress-label">34%</span>
+              </div>
+            </section>
+
+            <section class="focus-card">
+              <div class="section-heading compact">
+                <div><p class="card-kicker">备考进度</p><h3>三科备考地图</h3></div>
+                <button class="text-btn" data-view-link="bank">全部科目 ↗</button>
+              </div>
+              <div class="progress-list" id="dashboardProgress"></div>
+              <div class="readiness">
+                <div class="readiness-ring" style="--value:61"><span>61<small>%</small></span></div>
+                <div><p>当前备考准备度</p><strong>按计划推进，预计 8 月完成二轮</strong></div>
+                <span class="readiness-tag">稳定上升</span>
+              </div>
+            </section>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-card"><div class="metric-label"><span class="metric-icon coral">◷</span>本周学习时长</div><div class="metric-value">8.5 <small>h</small><span class="metric-change up">↑ 12.4%</span></div><div class="sparkline"><i style="height:36%"></i><i style="height:56%"></i><i style="height:44%"></i><i style="height:70%"></i><i style="height:61%"></i><i style="height:82%"></i><i style="height:95%"></i></div></div>
+            <div class="metric-card"><div class="metric-label"><span class="metric-icon mint">◎</span>累计完成题数</div><div class="metric-value" id="metricAnswered">1,286 <small>题</small><span class="metric-change up">↑ 86 本周</span></div><div class="mini-bars"><i style="height:28%"></i><i style="height:41%"></i><i style="height:52%"></i><i style="height:60%"></i><i style="height:76%"></i><i style="height:88%"></i><i style="height:100%"></i></div></div>
+            <div class="metric-card"><div class="metric-label"><span class="metric-icon blue">◌</span>题目正确率</div><div class="metric-value">76.8 <small>%</small><span class="metric-change up">↑ 4.2%</span></div><div class="accuracy-line"><span>近 7 天</span><div class="tiny-progress"><i style="width:77%"></i></div><b>77%</b></div></div>
+            <div class="metric-card"><div class="metric-label"><span class="metric-icon lilac">↻</span>待复习知识点</div><div class="metric-value">18 <small>个</small><span class="metric-change neutral">今日 6 个</span></div><div class="review-chips"><span>长投</span><span>收入</span><span>租赁</span><span>+15</span></div></div>
+          </div>
+
+          <div class="lower-grid">
+            <section class="panel recent-panel">
+              <div class="section-heading">
+                <div><p class="card-kicker">KEEP THE MOMENTUM</p><h3>继续你的练习</h3></div>
+                <button class="text-btn" data-view-link="bank">进入题库 ↗</button>
+              </div>
+              <div class="activity-list" id="recentActivity"></div>
+            </section>
+            <section class="panel quick-panel">
+              <div class="section-heading compact">
+                <div><p class="card-kicker">QUICK ACCESS</p><h3>快速开始</h3></div>
+              </div>
+              <div class="quick-grid">
+                <button class="quick-action" data-mode="random"><span class="quick-icon coral">⚡</span><strong>随机 20 题</strong><small>碎片时间热身</small><span class="quick-arrow">↗</span></button>
+                <button class="quick-action" data-mode="exam"><span class="quick-icon mint">▤</span><strong>整套模拟</strong><small>严格计时作答</small><span class="quick-arrow">↗</span></button>
+                <button class="quick-action" data-view-link="mistakes"><span class="quick-icon blue">◇</span><strong>回访错题</strong><small>消灭知识盲区</small><span class="quick-arrow">↗</span></button>
+                <button class="quick-action" data-view-link="knowledge"><span class="quick-icon lilac">✦</span><strong>翻知识卡</strong><small>随时查漏补缺</small><span class="quick-arrow">↗</span></button>
+              </div>
+            </section>
+          </div>
+          <div class="quote-strip"><span class="quote-mark">“</span><p>真正让人变强的，不是一次做对很多题，而是每次做完都能知道为什么。</p><span class="quote-author">— 今日学习提示</span></div>
+        </section>
+
+        <section class="view" id="view-bank">
+          <div class="page-header">
+            <div><p class="eyebrow">QUESTION BANK · 10 YEARS</p><h1>十年题库</h1><p class="subhead">按年份、科目与知识点检索，所有练习都会进入你的复习闭环。</p></div>
+            <div class="header-stat"><strong>2,486</strong><span>道精选题</span><i></i><strong>10</strong><span>个年度</span></div>
+          </div>
+          <div class="bank-layout">
+            <aside class="filter-panel">
+              <div class="filter-title"><strong>筛选题目</strong><button id="resetFilters">清空</button></div>
+              <div class="filter-block"><label>考试科目</label><div class="filter-options" id="subjectFilters"></div></div>
+              <div class="filter-block"><label>年份</label><select id="yearFilter"><option value="all">近 10 年全部</option></select></div>
+              <div class="filter-block"><label>知识点</label><select id="topicFilter"><option value="all">全部知识点</option></select></div>
+              <div class="filter-block"><label>题型</label><div class="filter-options compact-options" id="typeFilters"><button class="filter-chip active" data-type="all">全部</button><button class="filter-chip" data-type="单选题">单选题</button><button class="filter-chip" data-type="多选题">多选题</button><button class="filter-chip" data-type="判断题">判断题</button></div></div>
+              <div class="filter-note"><span>⌁</span>题库为本地示例数据，展示产品检索与练习交互。正式上线可接入真题授权数据。</div>
+            </aside>
+            <div class="bank-main">
+              <div class="bank-toolbar"><div class="result-count">找到 <strong id="resultCount">0</strong> 道题 <span>·</span> 点击题目立即作答</div><div class="toolbar-actions"><button class="small-btn" id="shuffleBtn">⇄ 换一组</button><button class="small-btn filled" id="startExamBtn">开始整套练习 <span>↗</span></button></div></div>
+              <div class="question-list" id="questionList"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-knowledge">
+          <div class="page-header">
+            <div><p class="eyebrow">KNOWLEDGE GRAPH · ALWAYS WITH YOU</p><h1>知识图谱</h1><p class="subhead">把零散考点连成结构，遗忘之前回来再看一眼。</p></div>
+            <div class="knowledge-search"><span>⌕</span><input id="knowledgeSearch" placeholder="搜索知识点，例如：金融资产"><button>搜索</button></div>
+          </div>
+          <div class="knowledge-layout">
+            <div class="knowledge-map-panel">
+              <div class="map-header"><div><span class="card-kicker">你的知识网</span><h3>中级会计 · 核心知识域</h3></div><div class="map-legend"><span><i class="legend-dot mastered"></i>已掌握</span><span><i class="legend-dot learning"></i>学习中</span><span><i class="legend-dot weak"></i>需复习</span></div></div>
+              <div class="knowledge-map" id="knowledgeMap">
+                <svg viewBox="0 0 720 440" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="map-line strong" d="M360 220 L185 105"></path><path class="map-line" d="M360 220 L535 94"></path><path class="map-line strong" d="M360 220 L171 333"></path><path class="map-line" d="M360 220 L550 324"></path><path class="map-line" d="M185 105 L75 228"></path><path class="map-line" d="M535 94 L646 203"></path><path class="map-line" d="M171 333 L86 393"></path><path class="map-line" d="M550 324 L642 393"></path><path class="map-line" d="M185 105 L366 40"></path><path class="map-line" d="M535 94 L456 38"></path>
+                </svg>
+                <button class="map-node central" style="left:50%;top:50%" data-topic-node="会计要素"><span>会计要素</span><small>核心</small></button>
+                <button class="map-node mastered" style="left:25%;top:22%" data-topic-node="长期股权投资"><span>长期股权投资</span><small>74%</small></button>
+                <button class="map-node learning" style="left:75%;top:20%" data-topic-node="金融资产"><span>金融资产</span><small>58%</small></button>
+                <button class="map-node weak" style="left:23%;top:77%" data-topic-node="收入确认"><span>收入确认</span><small>42%</small></button>
+                <button class="map-node mastered" style="left:77%;top:74%" data-topic-node="租赁"><span>租赁</span><small>81%</small></button>
+                <button class="map-node small-node" style="left:9%;top:51%" data-topic-node="存货"><span>存货</span></button>
+                <button class="map-node small-node" style="left:91%;top:47%" data-topic-node="财务报告"><span>财务报告</span></button>
+                <button class="map-node small-node" style="left:12%;top:90%" data-topic-node="固定资产"><span>固定资产</span></button>
+                <button class="map-node small-node" style="left:89%;top:90%" data-topic-node="所得税"><span>所得税</span></button>
+                <button class="map-node small-node" style="left:51%;top:9%" data-topic-node="债务重组"><span>债务重组</span></button>
+                <button class="map-node small-node" style="left:64%;top:8%" data-topic-node="合并报表"><span>合并报表</span></button>
+              </div>
+              <div class="map-footer"><span><i></i> 点击节点查看知识卡</span><span>已覆盖 <strong>68%</strong> 核心考点</span><button class="text-btn" data-topic-node="长期股权投资">推荐复习：长期股权投资 ↗</button></div>
+            </div>
+            <aside class="knowledge-sidebar">
+              <div class="section-heading compact"><div><p class="card-kicker">TODAY'S NOTES</p><h3>今日知识卡</h3></div><span class="small-count">3 张</span></div>
+              <div class="knowledge-card-list" id="knowledgeCardList"></div>
+              <button class="outline-full-btn" data-view-link="review">查看完整复习计划 <span>→</span></button>
+            </aside>
+          </div>
+          <div class="knowledge-grid-full" id="knowledgeGrid"></div>
+        </section>
+
+        <section class="view" id="view-review">
+          <div class="page-header">
+            <div><p class="eyebrow">SPACED REPETITION · 23 DEC</p><h1>复习计划</h1><p class="subhead">让今天该复习的内容，主动来找你。</p></div>
+            <button class="primary-btn" id="reviewAllBtn"><span>↻</span> 开始今日复习</button>
+          </div>
+          <div class="review-overview">
+            <div class="review-summary large"><div class="review-big-number">06<span>/18</span></div><div><p>今日待复习知识点</p><strong>预计用时 28 分钟</strong><div class="tiny-progress"><i style="width:33%"></i></div></div></div>
+            <div class="review-summary"><span class="stat-icon coral">⌁</span><div><p>遗忘曲线提醒</p><strong>3 个知识点即将遗忘</strong></div></div>
+            <div class="review-summary"><span class="stat-icon mint">↗</span><div><p>本周复习完成率</p><strong>82% <span class="metric-change up">↑ 8%</span></strong></div></div>
+            <div class="review-summary"><span class="stat-icon blue">◎</span><div><p>已形成长期记忆</p><strong>47 个知识点</strong></div></div>
+          </div>
+          <div class="review-layout">
+            <section class="panel review-timeline-panel">
+              <div class="section-heading"><div><p class="card-kicker">YOUR QUEUE</p><h3>今日复习队列</h3></div><span class="queue-tag">按优先级排序</span></div>
+              <div class="review-queue" id="reviewQueue"></div>
+            </section>
+            <aside class="review-side">
+              <div class="panel curve-panel"><div class="section-heading compact"><div><p class="card-kicker">MEMORY CURVE</p><h3>记忆保鲜度</h3></div><span class="chart-legend"><i></i>你的记忆</span></div><div class="curve-chart"><svg viewBox="0 0 400 170" preserveAspectRatio="none"><defs><linearGradient id="curveFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d97757" stop-opacity=".25"/><stop offset="1" stop-color="#d97757" stop-opacity="0"/></linearGradient></defs><path d="M0 31 C34 43,46 33,56 39 C78 54,82 90,106 103 C128 116,132 72,156 77 C177 82,184 111,208 121 C232 132,238 82,260 87 C282 91,285 119,310 132 C334 146,350 104,370 108 C384 111,390 133,400 141 L400 170 L0 170Z" fill="url(#curveFill)"></path><path d="M0 31 C34 43,46 33,56 39 C78 54,82 90,106 103 C128 116,132 72,156 77 C177 82,184 111,208 121 C232 132,238 82,260 87 C282 91,285 119,310 132 C334 146,350 104,370 108 C384 111,390 133,400 141" fill="none" stroke="#d97757" stroke-width="2.5"></path><circle cx="208" cy="121" r="5" fill="#fff" stroke="#d97757" stroke-width="2.5"></circle></svg><div class="curve-labels"><span>今天</span><span>+1天</span><span>+3天</span><span>+7天</span><span>+14天</span><span>+30天</span></div></div><p class="curve-note"><span>↗</span> 及时复习可将记忆保持率提高约 <b>42%</b></p></div>
+              <div class="panel weekly-panel"><div class="section-heading compact"><div><p class="card-kicker">WEEKLY RHYTHM</p><h3>本周复习强度</h3></div><span class="small-count">8.5h</span></div><div class="week-bars"><div class="week-bar"><i style="height:38%"></i><span>一</span></div><div class="week-bar"><i style="height:64%"></i><span>二</span></div><div class="week-bar"><i style="height:55%"></i><span>三</span></div><div class="week-bar"><i style="height:84%"></i><span>四</span></div><div class="week-bar"><i style="height:72%"></i><span>五</span></div><div class="week-bar"><i style="height:25%"></i><span>六</span></div><div class="week-bar today"><i style="height:48%"></i><span>日</span></div></div></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-mistakes">
+          <div class="page-header">
+            <div><p class="eyebrow">ERROR LOG · TURN IT INTO KNOWLEDGE</p><h1>错题本</h1><p class="subhead">错题不是负担，是最诚实的复习清单。</p></div>
+            <button class="outline-btn" id="clearMasteredBtn">⇧ 归档全部错题</button>
+          </div>
+          <div class="mistake-overview"><div class="mistake-stat primary"><span>待回访</span><strong id="mistakeTotal">8</strong><small>道错题</small></div><div class="mistake-stat"><span>本周新增</span><strong>3</strong><small>道</small></div><div class="mistake-stat"><span>已掌握</span><strong>21</strong><small>道</small></div><div class="mistake-stat"><span>重复错误</span><strong class="warn">2</strong><small>道 · 需重点</small></div><div class="mistake-tip"><span>◈</span><p>你的高频卡点：<b>权益法下长期股权投资</b></p><button data-start-topic="长投">专项突破 ↗</button></div></div>
+          <div class="mistake-filters"><button class="mistake-filter active" data-mistake-filter="all">全部 <span id="allMistakeCount"></span></button><button class="mistake-filter" data-mistake-filter="中级会计实务">中级会计实务</button><button class="mistake-filter" data-mistake-filter="财务管理">财务管理</button><button class="mistake-filter" data-mistake-filter="经济法">经济法</button><span class="mistake-filter-spacer"></span><button class="small-btn" id="mistakeRandomBtn">随机回访 5 题 <span>↗</span></button></div>
+          <div class="mistake-list" id="mistakeList"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="searchModal" aria-hidden="true">
+    <div class="search-modal">
+      <div class="search-modal-head"><span>⌕</span><input id="searchInput" placeholder="搜索题目、知识点或关键词..." autocomplete="off"><button id="closeSearch">ESC</button></div>
+      <div class="search-body" id="searchResults"></div>
+    </div>
+  </div>
+
+  <div class="exam-overlay" id="examOverlay" aria-hidden="true">
+    <div class="exam-shell">
+      <div class="exam-topbar"><div class="exam-brand"><span class="brand-mark small">A</span><strong>专注练习</strong><span class="exam-mode" id="examModeLabel">章节练习</span></div><div class="exam-timer" id="examTimer"><span>◷</span><strong>00:00</strong></div><div class="exam-top-actions"><button id="examClose" class="icon-text-btn">退出</button><button id="examSubmit" class="submit-btn">交卷</button></div></div>
+      <div class="exam-body">
+        <div class="question-area" id="questionArea"></div>
+        <aside class="answer-sheet">
+          <div class="answer-sheet-head"><div><p class="card-kicker">ANSWER SHEET</p><h3>答题卡</h3></div><button class="icon-btn subtle" id="sheetToggle">−</button></div>
+          <div class="sheet-progress"><div><span>已答</span><strong id="sheetAnswered">0</strong><small>/ <span id="sheetTotal">0</span></small></div><div class="tiny-progress"><i id="sheetProgressBar" style="width:0%"></i></div></div>
+          <div class="sheet-grid" id="sheetGrid"></div>
+          <div class="sheet-legend"><span><i class="answered-dot"></i>已答</span><span><i class="current-dot"></i>当前</span><span><i class="wrong-dot"></i>错题</span></div>
+          <div class="sheet-tip"><span>⌁</span><p>不确定的题先标记，回头仍有时间检查。</p></div>
+          <button class="sheet-overview-btn" id="sheetOverviewBtn">查看答题概览 <span>→</span></button>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <div class="knowledge-drawer-backdrop" id="knowledgeDrawerBackdrop" aria-hidden="true">
+    <aside class="knowledge-drawer" id="knowledgeDrawer">
+      <button class="drawer-close" id="drawerClose">×</button>
+      <div id="drawerContent"></div>
+    </aside>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+  <script src="questions.js"></script>
+  <script src="knowledge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
