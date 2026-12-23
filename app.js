@@ -4,7 +4,9 @@ const SUBJECTS = [
   { name: "经济法", short: "经济法", color: "#8099aa", progress: 44, total: 80, answered: 35 }
 ];
 const TYPE_LABEL = { "单选题": "单选", "多选题": "多选", "判断题": "判断" };
-const STORAGE_KEY = "accounting-lab-state-v1";
+const LEGACY_STORAGE_KEY = "accounting-lab-state-v1";
+const PROFILES_STORAGE_KEY = "accounting-lab-profiles-v1";
+const ACTIVE_PROFILE_KEY = "accounting-lab-active-profile-v1";
 
 const state = {
   currentView: "dashboard",
@@ -19,6 +21,8 @@ const state = {
   masteredMistakes: [],
   answered: {},
   history: [],
+  profiles: [],
+  activeProfileId: "",
   exam: {
     open: false,
     questions: [],
@@ -33,25 +37,216 @@ const state = {
 };
 let appInitialized = false;
 
-function loadState() {
+function createProfileId() {
+  return `profile-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+function getProfileSnapshot() {
+  return {
+    answered: state.answered,
+    mistakes: state.mistakes,
+    masteredMistakes: state.masteredMistakes,
+    history: state.history.slice(-2000)
+  };
+}
+function normalizeProfileData(data = {}) {
+  return {
+    answered: data.answered && typeof data.answered === "object" ? data.answered : {},
+    mistakes: Array.isArray(data.mistakes) ? data.mistakes : [],
+    masteredMistakes: Array.isArray(data.masteredMistakes) ? data.masteredMistakes : [],
+    history: Array.isArray(data.history) ? data.history : []
+  };
+}
+function readProfileRegistry() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    if (saved.answered && typeof saved.answered === "object") state.answered = saved.answered;
-    if (Array.isArray(saved.mistakes)) state.mistakes = saved.mistakes;
-    if (Array.isArray(saved.masteredMistakes)) state.masteredMistakes = saved.masteredMistakes;
-    if (Array.isArray(saved.history)) state.history = saved.history;
+    const saved = JSON.parse(localStorage.getItem(PROFILES_STORAGE_KEY) || "{}");
+    if (Array.isArray(saved.profiles) && saved.profiles.length) return saved;
   } catch (e) {}
-  if (!state.mistakes.length) state.mistakes = MISTAKE_SEEDS.map(x => ({ ...x }));
+  return null;
+}
+function loadState() {
+  const registry = readProfileRegistry();
+  if (registry) {
+    state.profiles = registry.profiles.map(profile => ({ ...profile, data: normalizeProfileData(profile.data) }));
+    const activeId = localStorage.getItem(ACTIVE_PROFILE_KEY);
+    state.activeProfileId = state.profiles.some(profile => profile.id === activeId) ? activeId : registry.activeProfileId;
+    if (!state.profiles.some(profile => profile.id === state.activeProfileId)) state.activeProfileId = state.profiles[0].id;
+    const active = state.profiles.find(profile => profile.id === state.activeProfileId);
+    const data = normalizeProfileData(active.data);
+    state.answered = data.answered;
+    state.mistakes = data.mistakes;
+    state.masteredMistakes = data.masteredMistakes;
+    state.history = data.history;
+    return;
+  }
+
+  let legacy = {};
+  try { legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || "{}"); } catch (e) {}
+  const now = Date.now();
+  const migrated = {
+    id: createProfileId(),
+    name: "我的学习档案",
+    createdAt: now,
+    updatedAt: now,
+    data: normalizeProfileData({
+      ...legacy,
+      mistakes: Array.isArray(legacy.mistakes) ? legacy.mistakes : MISTAKE_SEEDS.map(item => ({ ...item }))
+    })
+  };
+  state.profiles = [migrated];
+  state.activeProfileId = migrated.id;
+  state.answered = migrated.data.answered;
+  state.mistakes = migrated.data.mistakes;
+  state.masteredMistakes = migrated.data.masteredMistakes;
+  state.history = migrated.data.history;
+  saveState();
 }
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      answered: state.answered,
-      mistakes: state.mistakes,
-      masteredMistakes: state.masteredMistakes,
-      history: state.history.slice(-2000)
+    const now = Date.now();
+    const snapshot = getProfileSnapshot();
+    state.profiles = state.profiles.map(profile => profile.id === state.activeProfileId
+      ? { ...profile, updatedAt: now, data: snapshot }
+      : profile);
+    localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify({
+      version: 1,
+      activeProfileId: state.activeProfileId,
+      profiles: state.profiles
     }));
+    localStorage.setItem(ACTIVE_PROFILE_KEY, state.activeProfileId);
   } catch (e) {}
+}
+function getCurrentProfile() {
+  return state.profiles.find(profile => profile.id === state.activeProfileId) || state.profiles[0];
+}
+function applyProfileData(profile) {
+  const data = normalizeProfileData(profile.data);
+  state.answered = data.answered;
+  state.mistakes = data.mistakes;
+  state.masteredMistakes = data.masteredMistakes;
+  state.history = data.history;
+}
+function refreshAfterProfileChange() {
+  renderDashboardProgress();
+  renderProgress();
+  renderBank();
+  renderMistakes();
+  renderProfileUI();
+}
+function switchProfile(profileId) {
+  if (profileId === state.activeProfileId) return closeProfileModal();
+  saveState();
+  const profile = state.profiles.find(item => item.id === profileId);
+  if (!profile) return;
+  state.activeProfileId = profile.id;
+  applyProfileData(profile);
+  saveState();
+  refreshAfterProfileChange();
+  closeProfileModal();
+  toast("已切换学习档案", profile.name);
+}
+function createProfile(name) {
+  const trimmed = name.trim();
+  if (!trimmed) return toast("请输入档案名称");
+  if (trimmed.length > 16) return toast("档案名称最多 16 个字");
+  if (state.profiles.some(profile => profile.name === trimmed)) return toast("已有同名档案", "换一个名字试试");
+  if (state.profiles.length >= 8) return toast("最多创建 8 个本机档案");
+  saveState();
+  const now = Date.now();
+  const profile = {
+    id: createProfileId(),
+    name: trimmed,
+    createdAt: now,
+    updatedAt: now,
+    data: normalizeProfileData()
+  };
+  state.profiles.push(profile);
+  state.activeProfileId = profile.id;
+  applyProfileData(profile);
+  saveState();
+  refreshAfterProfileChange();
+  closeProfileModal();
+  toast("学习档案已创建", `正在使用「${trimmed}」`);
+}
+function renameProfile(profileId) {
+  const profile = state.profiles.find(item => item.id === profileId);
+  if (!profile) return;
+  const nextName = prompt("修改学习档案名称", profile.name)?.trim();
+  if (!nextName || nextName === profile.name) return;
+  if (nextName.length > 16) return toast("档案名称最多 16 个字");
+  if (state.profiles.some(item => item.id !== profileId && item.name === nextName)) return toast("已有同名档案");
+  profile.name = nextName;
+  profile.updatedAt = Date.now();
+  saveState();
+  renderProfileUI();
+  toast("档案名称已更新");
+}
+function deleteProfile(profileId) {
+  const profile = state.profiles.find(item => item.id === profileId);
+  if (!profile) return;
+  if (state.profiles.length === 1) return toast("至少保留一个学习档案");
+  if (!confirm(`确定删除「${profile.name}」及其全部学习记录吗？此操作无法撤销。`)) return;
+  const remaining = state.profiles.filter(item => item.id !== profileId);
+  if (profileId === state.activeProfileId) {
+    state.profiles = remaining;
+    state.activeProfileId = remaining[0].id;
+    applyProfileData(remaining[0]);
+  } else {
+    state.profiles = remaining;
+  }
+  saveState();
+  refreshAfterProfileChange();
+  toast("学习档案已删除");
+}
+function renderProfileUI() {
+  const current = getCurrentProfile();
+  if (!current) return;
+  document.getElementById("profileAvatar").textContent = current.name.slice(0, 1);
+  document.getElementById("profileName").textContent = current.name;
+  const stats = getLearningStats();
+  document.getElementById("profileMeta").textContent = stats.attempts ? `本机 · ${stats.uniqueAnswered} 题 · ${stats.accuracy}% 正确` : "本机 · 独立进度";
+  document.getElementById("profileList").innerHTML = state.profiles.map(profile => {
+    const data = profile.id === state.activeProfileId ? normalizeProfileData(getProfileSnapshot()) : normalizeProfileData(profile.data);
+    const attempts = data.history.length;
+    const active = profile.id === state.activeProfileId;
+    return `<div class="profile-row ${active ? "active" : ""}">
+      <span class="profile-row-avatar">${escapeHTML(profile.name.slice(0, 1))}</span>
+      <div class="profile-row-main"><strong>${escapeHTML(profile.name)}</strong><small>${attempts ? `${attempts} 次作答 · ${new Date(profile.updatedAt).toLocaleDateString("zh-CN")} 更新` : "尚未开始学习"}${active ? " · 当前" : ""}</small></div>
+      <div class="profile-row-actions">${active ? `<button class="profile-use" data-profile-active="${profile.id}">使用中</button>` : `<button class="profile-use" data-profile-switch="${profile.id}">切换</button>`}<button data-profile-rename="${profile.id}">改名</button><button data-profile-delete="${profile.id}">删除</button></div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("[data-profile-switch]").forEach(button => button.addEventListener("click", () => switchProfile(button.dataset.profileSwitch)));
+  document.querySelectorAll("[data-profile-rename]").forEach(button => button.addEventListener("click", () => renameProfile(button.dataset.profileRename)));
+  document.querySelectorAll("[data-profile-delete]").forEach(button => button.addEventListener("click", () => deleteProfile(button.dataset.profileDelete)));
+}
+function openProfileModal() {
+  renderProfileUI();
+  document.getElementById("profileModal").classList.add("open");
+  document.getElementById("profileModal").setAttribute("aria-hidden", "false");
+  setTimeout(() => document.getElementById("newProfileName").focus(), 120);
+}
+function closeProfileModal() {
+  document.getElementById("profileModal").classList.remove("open");
+  document.getElementById("profileModal").setAttribute("aria-hidden", "true");
+}
+function exportAllProfiles() {
+  saveState();
+  const payload = {
+    app: "accounting-lab",
+    version: 3,
+    type: "profiles",
+    exportedAt: new Date().toISOString(),
+    activeProfileId: state.activeProfileId,
+    profiles: state.profiles
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `accounting-all-profiles-${getRelativeDateKey(0)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  toast("全部学习档案已导出");
 }
 function formatNumber(n) { return Number(n).toLocaleString("zh-CN"); }
 function getLocalDateKey(timestamp = Date.now()) {
@@ -92,10 +287,17 @@ function getLearningStats() {
     }
   }
   const sessions = {};
+  const weekSessions = {};
   history.forEach(item => {
     if (item.sessionId) sessions[item.sessionId] = Math.max(sessions[item.sessionId] || 0, item.durationSeconds || 0);
+    if (item.sessionId && new Date(item.at) >= new Date(Date.now() - 7 * 86400000)) {
+      weekSessions[item.sessionId] = Math.max(weekSessions[item.sessionId] || 0, item.durationSeconds || 0);
+    }
   });
   const studyMinutes = Math.round(Object.values(sessions).reduce((sum, value) => sum + value, 0) / 60);
+  const weekMinutes = Math.round(Object.values(weekSessions).reduce((sum, value) => sum + value, 0) / 60);
+  const weekAttempts = history.filter(item => new Date(item.at) >= new Date(Date.now() - 7 * 86400000)).length;
+  const dueTopics = [...new Set(state.mistakes.map(item => getQuestion(item.questionId)?.topic).filter(Boolean))];
   const todayAttempts = history.filter(item => getLocalDateKey(item.at) === getRelativeDateKey(0)).length;
   const subjectStats = {};
   SUBJECTS.forEach(subject => {
@@ -111,7 +313,7 @@ function getLearningStats() {
   });
   const weakestTopic = Object.entries(weakCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "长期股权投资";
   return {
-    attempts, correctAttempts, accuracy, dates, streak, studyMinutes, todayAttempts,
+    attempts, correctAttempts, accuracy, dates, streak, studyMinutes, weekMinutes, weekAttempts, todayAttempts, dueTopics,
     uniqueAnswered: Object.keys(state.answered).length,
     overallPercent: Math.round(Object.keys(state.answered).length / EXAM_QUESTIONS.length * 100),
     subjectStats, weakestTopic
@@ -119,6 +321,9 @@ function getLearningStats() {
 }
 function renderDashboardProgress() {
   const stats = getLearningStats();
+  const currentProfile = getCurrentProfile();
+  const greeting = document.getElementById("dashboardGreeting");
+  if (greeting) greeting.innerHTML = `早上好，${escapeHTML(currentProfile?.name || "同学")} <span class="sun-mark">✹</span>`;
   document.getElementById("dashboardProgress").innerHTML = SUBJECTS.map(subject => {
     const item = stats.subjectStats[subject.name];
     return `
@@ -129,13 +334,16 @@ function renderDashboardProgress() {
       </div>
     `;
   }).join("");
-  document.getElementById("recentActivity").innerHTML = RECENT_ACTIVITY.map(item => `
-    <div class="activity-item">
-      <span class="activity-mark ${item.color}"></span>
-      <div class="activity-info"><strong>${item.subject} · ${item.title}</strong><p>${item.meta}<span>·</span>${item.time}</p></div>
-      <div class="activity-action"><span class="activity-score ${item.score.startsWith("6") ? "low" : ""}">${item.score}</span><button class="activity-arrow" data-activity="${item.subject}">↗</button></div>
-    </div>
-  `).join("");
+  const recentPractice = [...state.history].sort((a, b) => b.at - a.at).slice(0, 3);
+  document.getElementById("recentActivity").innerHTML = recentPractice.length ? recentPractice.map(item => {
+    const q = getQuestion(item.questionId);
+    const color = item.subject === "中级会计实务" ? "coral" : item.subject === "财务管理" ? "mint" : "blue";
+    return `<div class="activity-item">
+      <span class="activity-mark ${color}"></span>
+      <div class="activity-info"><strong>${q ? escapeHTML(q.subject) : item.subject} · ${q ? escapeHTML(q.topic) : item.topic}</strong><p>${q ? q.year : ""} 年<span>·</span>${formatRelativeTime(item.at)}</p></div>
+      <div class="activity-action"><span class="activity-score ${item.correct ? "" : "low"}">${item.correct ? "答对" : "答错"}</span><button class="activity-arrow" data-activity="${q ? q.subject : item.subject}">↗</button></div>
+    </div>`;
+  }).join("") : `<div class="empty-state" style="padding:30px 16px"><span>◌</span>这个档案还没有练习记录<br><small>完成一道题后，最近学习会出现在这里</small></div>`;
   document.querySelectorAll("[data-activity]").forEach(btn => btn.addEventListener("click", () => {
     state.bankSubject = btn.dataset.activity;
     navigateTo("bank");
@@ -154,6 +362,23 @@ function renderDashboardProgress() {
   if (readinessTag) readinessTag.textContent = stats.streak > 1 ? `连续 ${stats.streak} 天` : stats.attempts ? "已开始积累" : "等待开始";
   const metricAnswered = document.getElementById("metricAnswered");
   if (metricAnswered) metricAnswered.innerHTML = `${formatNumber(stats.attempts)} <small>题</small><span class="metric-change up">${stats.todayAttempts} 今日</span>`;
+  document.getElementById("metricWeekMinutes").textContent = stats.weekMinutes;
+  document.getElementById("metricWeekAttempts").textContent = `本周 ${stats.weekAttempts} 题`;
+  document.getElementById("metricAccuracy").textContent = stats.attempts ? stats.accuracy : "—";
+  document.getElementById("metricAccuracyHint").textContent = stats.attempts ? "当前档案" : "等待作答";
+  document.getElementById("metricAccuracyBar").style.width = `${stats.accuracy}%`;
+  document.getElementById("metricAccuracyValue").textContent = stats.attempts ? `${stats.accuracy}%` : "—";
+  document.getElementById("metricDueTopics").textContent = stats.dueTopics.length;
+  document.getElementById("metricDueHint").textContent = stats.dueTopics.length ? "优先回访" : "暂无错题";
+  document.getElementById("metricDueChips").innerHTML = stats.dueTopics.length
+    ? stats.dueTopics.slice(0, 3).map(topic => `<span>${escapeHTML(topic)}</span>`).join("") + (stats.dueTopics.length > 3 ? `<span>+${stats.dueTopics.length - 3}</span>` : "")
+    : "<span>暂无</span>";
+  const weekSpark = Array.from({ length: 7 }, (_, index) => {
+    const key = getRelativeDateKey(index - 6);
+    return state.history.filter(item => getLocalDateKey(item.at) === key).length;
+  });
+  const weekMax = Math.max(1, ...weekSpark);
+  document.getElementById("metricWeekSpark").innerHTML = weekSpark.map(value => `<i style="height:${Math.max(8, Math.round(value / weekMax * 100))}%"></i>`).join("");
   document.getElementById("sidebarStreak").textContent = stats.streak;
   document.getElementById("sidebarStreakBar").style.width = `${Math.min(100, Math.round(stats.streak / 7 * 100))}%`;
   document.getElementById("sidebarWeekText").innerHTML = stats.studyMinutes
@@ -246,21 +471,19 @@ function renderProgress() {
   nextAction.querySelector("[data-next-topic]").addEventListener("click", () => startTopicPractice(actionTopic));
 }
 function exportProgress() {
+  const current = getCurrentProfile();
   const payload = {
     app: "accounting-lab",
-    version: 2,
+    version: 3,
+    type: "profile",
     exportedAt: new Date().toISOString(),
-    data: {
-      answered: state.answered,
-      mistakes: state.mistakes,
-      masteredMistakes: state.masteredMistakes,
-      history: state.history
-    }
+    profileName: current?.name || "我的学习档案",
+    data: getProfileSnapshot()
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `accounting-progress-${getRelativeDateKey(0)}.json`;
+  link.download = `accounting-${(current?.name || "progress").replace(/[\\/:*?"<>|]/g, "-")}-${getRelativeDateKey(0)}.json`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -274,21 +497,47 @@ function handleProgressImport(event) {
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
-      const data = parsed.data || parsed;
-      if (!data.answered || !Array.isArray(data.history) || !Array.isArray(data.mistakes)) throw new Error("invalid format");
-      if (!confirm("导入会覆盖当前浏览器中的学习记录，确定继续吗？")) return;
-      state.answered = data.answered;
-      state.mistakes = data.mistakes;
-      state.masteredMistakes = Array.isArray(data.masteredMistakes) ? data.masteredMistakes : [];
-      state.history = data.history;
       saveState();
-      renderDashboardProgress();
-      renderProgress();
-      renderBank();
-      renderMistakes();
-      toast("学习记录已恢复", "进度已重新计算");
+      const now = Date.now();
+      if (parsed.type === "profiles" && Array.isArray(parsed.profiles) && parsed.profiles.length) {
+        const available = Math.max(0, 8 - state.profiles.length);
+        const imported = parsed.profiles.slice(0, available).map(profile => ({
+          id: createProfileId(),
+          name: profile.name || "导入的档案",
+          createdAt: profile.createdAt || now,
+          updatedAt: now,
+          data: normalizeProfileData(profile.data)
+        }));
+        if (!imported.length) throw new Error("profile limit");
+        state.profiles.push(...imported);
+        state.activeProfileId = imported[0].id;
+        applyProfileData(imported[0]);
+        saveState();
+        refreshAfterProfileChange();
+        renderProfileUI();
+        toast("学习档案已导入", `新增 ${imported.length} 个档案`);
+      } else {
+        const data = parsed.data || parsed;
+        if (!data.answered || !Array.isArray(data.history) || !Array.isArray(data.mistakes)) throw new Error("invalid format");
+        if (state.profiles.length >= 8) throw new Error("profile limit");
+        const name = parsed.profileName || `导入档案 ${new Date().toLocaleDateString("zh-CN")}`;
+        const profile = {
+          id: createProfileId(),
+          name: state.profiles.some(item => item.name === name) ? `${name} 副本` : name,
+          createdAt: now,
+          updatedAt: now,
+          data: normalizeProfileData(data)
+        };
+        state.profiles.push(profile);
+        state.activeProfileId = profile.id;
+        applyProfileData(profile);
+        saveState();
+        refreshAfterProfileChange();
+        renderProfileUI();
+        toast("档案已作为新记录导入", profile.name);
+      }
     } catch (error) {
-      toast("导入失败", "请选择本站导出的 JSON 备份文件");
+      toast("导入失败", error.message === "profile limit" ? "最多保留 8 个本机档案" : "请选择本站导出的 JSON 备份文件");
     } finally {
       event.target.value = "";
     }
@@ -748,6 +997,16 @@ function initEvents() {
     if (btn.dataset.mode === "random") startRandom(20);
     else if (btn.dataset.mode === "exam") startExam([...EXAM_QUESTIONS].sort(() => Math.random() - .5).slice(0, 10), "整套模拟");
   }));
+  document.getElementById("profileSwitchBtn").addEventListener("click", openProfileModal);
+  document.getElementById("profileModalClose").addEventListener("click", closeProfileModal);
+  document.getElementById("profileModal").addEventListener("click", e => { if (e.target.id === "profileModal") closeProfileModal(); });
+  document.getElementById("createProfileForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const input = document.getElementById("newProfileName");
+    createProfile(input.value);
+    input.value = "";
+  });
+  document.getElementById("exportAllProfilesBtn").addEventListener("click", exportAllProfiles);
   document.getElementById("exportProgressBtn").addEventListener("click", exportProgress);
   document.getElementById("exportProgressBtn2").addEventListener("click", exportProgress);
   document.getElementById("importProgressBtn").addEventListener("click", () => document.getElementById("importProgressFile").click());
@@ -790,7 +1049,11 @@ function initEvents() {
   document.addEventListener("keydown", e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); }
     if (!state.exam.open && e.key.toLowerCase() === "p") navigateTo("progress");
-    if (e.key === "Escape") { if (document.getElementById("searchModal").classList.contains("open")) closeSearch(); else if (document.getElementById("knowledgeDrawerBackdrop").classList.contains("open")) closeKnowledgeDrawer(); }
+    if (e.key === "Escape") {
+      if (document.getElementById("profileModal").classList.contains("open")) closeProfileModal();
+      else if (document.getElementById("searchModal").classList.contains("open")) closeSearch();
+      else if (document.getElementById("knowledgeDrawerBackdrop").classList.contains("open")) closeKnowledgeDrawer();
+    }
     if (state.exam.open) {
       if (e.key === "ArrowRight") document.getElementById("nextQuestion")?.click();
       if (e.key === "ArrowLeft") document.getElementById("prevQuestion")?.click();
@@ -807,6 +1070,7 @@ if (!appInitialized) {
   renderSubjectNav();
   renderDashboardProgress();
   renderProgress();
+  renderProfileUI();
   renderBank();
   renderKnowledge();
   renderReview();

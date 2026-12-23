@@ -58,11 +58,11 @@
           <div class="streak-track"><i id="sidebarStreakBar" style="width:0%"></i></div>
           <p id="sidebarWeekText">完成第一道题后，会自动记录学习进度</p>
         </div>
-        <a class="profile-mini" href="#">
-          <span class="avatar">林</span>
-          <span><strong>林同学</strong><small>2026 · 三科冲刺</small></span>
-          <span class="profile-dots">•••</span>
-        </a>
+        <button class="profile-mini" id="profileSwitchBtn" type="button" aria-label="切换学习档案">
+          <span class="avatar" id="profileAvatar">我</span>
+          <span><strong id="profileName">我的学习档案</strong><small id="profileMeta">本机 · 独立进度</small></span>
+          <span class="profile-switch-hint">切换</span>
+        </button>
       </div>
     </aside>
 
@@ -84,7 +84,7 @@
           <div class="welcome-row">
             <div>
               <p class="eyebrow">WEDNESDAY · 23 DECEMBER 2026</p>
-              <h1>早上好，林同学 <span class="sun-mark">✹</span></h1>
+              <h1 id="dashboardGreeting">早上好 <span class="sun-mark">✹</span></h1>
               <p class="subhead">把今天过扎实，结果会在秋天出现。</p>
             </div>
             <button class="primary-btn" data-view-link="bank"><span>▶</span> 开始今日练习</button>
@@ -132,10 +132,10 @@
           </div>
 
           <div class="metrics-row">
-            <div class="metric-card"><div class="metric-label"><span class="metric-icon coral">◷</span>本周学习时长</div><div class="metric-value">8.5 <small>h</small><span class="metric-change up">↑ 12.4%</span></div><div class="sparkline"><i style="height:36%"></i><i style="height:56%"></i><i style="height:44%"></i><i style="height:70%"></i><i style="height:61%"></i><i style="height:82%"></i><i style="height:95%"></i></div></div>
+            <div class="metric-card"><div class="metric-label"><span class="metric-icon coral">◷</span>本周学习时长</div><div class="metric-value"><span id="metricWeekMinutes">0</span> <small>分钟</small><span class="metric-change up" id="metricWeekAttempts">本周 0 题</span></div><div class="sparkline" id="metricWeekSpark"></div></div>
             <div class="metric-card"><div class="metric-label"><span class="metric-icon mint">◎</span>累计完成题数</div><div class="metric-value" id="metricAnswered">1,286 <small>题</small><span class="metric-change up">↑ 86 本周</span></div><div class="mini-bars"><i style="height:28%"></i><i style="height:41%"></i><i style="height:52%"></i><i style="height:60%"></i><i style="height:76%"></i><i style="height:88%"></i><i style="height:100%"></i></div></div>
-            <div class="metric-card"><div class="metric-label"><span class="metric-icon blue">◌</span>题目正确率</div><div class="metric-value">76.8 <small>%</small><span class="metric-change up">↑ 4.2%</span></div><div class="accuracy-line"><span>近 7 天</span><div class="tiny-progress"><i style="width:77%"></i></div><b>77%</b></div></div>
-            <div class="metric-card"><div class="metric-label"><span class="metric-icon lilac">↻</span>待复习知识点</div><div class="metric-value">18 <small>个</small><span class="metric-change neutral">今日 6 个</span></div><div class="review-chips"><span>长投</span><span>收入</span><span>租赁</span><span>+15</span></div></div>
+            <div class="metric-card"><div class="metric-label"><span class="metric-icon blue">◌</span>题目正确率</div><div class="metric-value"><span id="metricAccuracy">—</span> <small>%</small><span class="metric-change up" id="metricAccuracyHint">等待作答</span></div><div class="accuracy-line"><span>当前档案</span><div class="tiny-progress"><i id="metricAccuracyBar" style="width:0%"></i></div><b id="metricAccuracyValue">—</b></div></div>
+            <div class="metric-card"><div class="metric-label"><span class="metric-icon lilac">↻</span>待复习知识点</div><div class="metric-value"><span id="metricDueTopics">0</span> <small>个</small><span class="metric-change neutral" id="metricDueHint">错题自动生成</span></div><div class="review-chips" id="metricDueChips"><span>暂无</span></div></div>
           </div>
 
           <div class="lower-grid">
@@ -338,6 +338,24 @@
       <button class="drawer-close" id="drawerClose">×</button>
       <div id="drawerContent"></div>
     </aside>
+  </div>
+
+  <div class="profile-backdrop" id="profileModal" aria-hidden="true">
+    <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+      <div class="profile-modal-head">
+        <div><p class="card-kicker">LOCAL STUDY PROFILES</p><h2 id="profileModalTitle">学习档案</h2><p>每个档案独立保存答题、错题和学习进度。</p></div>
+        <button class="drawer-close profile-modal-close" id="profileModalClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="profile-list" id="profileList"></div>
+      <form class="profile-create-form" id="createProfileForm">
+        <label for="newProfileName">新建档案</label>
+        <div><input id="newProfileName" maxlength="16" placeholder="例如：小王、2026 冲刺" autocomplete="off"><button type="submit">＋ 创建</button></div>
+      </form>
+      <div class="profile-modal-foot">
+        <span><i></i> 档案只保存在当前浏览器</span>
+        <button id="exportAllProfilesBtn" type="button">⇩ 导出全部档案</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast-stack" id="toastStack"></div>
